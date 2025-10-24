@@ -1,6 +1,6 @@
 # Ubuntu 24.04 Kurulum Rehberi - Upbit API Monitor
 
-Bu rehber, Upbit API Monitor uygulamasını Ubuntu 24.04 sunucunuza root kullanıcısı olarak kurmanız ve systemd servisi olarak çalıştırmanız için adım adım talimatlar içerir.
+Bu rehber, Upbit API Monitor uygulamasını Ubuntu 24.04 sunucunuza **root kullanıcısı** olarak `/home/sorgu` dizinine GitHub'dan klonlayıp systemd servisi olarak çalıştırmanız için adım adım talimatlar içerir.
 
 ## Sistem Gereksinimleri
 
@@ -9,6 +9,35 @@ Bu rehber, Upbit API Monitor uygulamasını Ubuntu 24.04 sunucunuza root kullan�
 - İnternet bağlantısı
 - En az 512MB RAM
 - 500 adet SOCKS5 proxy listesi
+- Git (otomatik kurulacak)
+
+## Hızlı Kurulum Özeti
+
+```bash
+# 1. Node.js ve Git kur
+curl -fsSL https://deb.nodesource.com/setup_20.x | bash -
+apt install -y nodejs git
+
+# 2. Projeyi GitHub'dan klonla
+cd /home
+git clone https://github.com/iakin34/sorgu.git
+cd sorgu
+
+# 3. Bağımlılıkları kur
+npm install
+
+# 4. .env dosyasını oluştur (500 proxy ekle)
+nano .env
+
+# 5. Systemd servisi oluştur
+nano /etc/systemd/system/upbit-monitor.service
+systemctl daemon-reload
+systemctl enable upbit-monitor
+systemctl start upbit-monitor
+
+# 6. Durumu kontrol et
+systemctl status upbit-monitor
+```
 
 ## Adım 1: Node.js Kurulumu
 
@@ -32,50 +61,39 @@ node --version    # v20.x.x görmelisiniz
 npm --version     # 10.x.x görmelisiniz
 ```
 
-## Adım 2: Uygulama Klasörünü Oluşturun
+## Adım 2: GitHub'dan Projeyi İndirin
 
 ```bash
-# Root home dizinine gidin
-cd /root
+# /home dizinine gidin
+cd /home
 
-# Uygulama klasörünü oluşturun
-mkdir -p upbit-monitor
-cd upbit-monitor
+# GitHub repository'den projeyi klonlayın
+git clone https://github.com/iakin34/sorgu.git
+
+# Proje dizinine gidin
+cd sorgu
 ```
 
-## Adım 3: Uygulama Dosyalarını Yükleyin
-
-### Manuel Kurulum (Dosyaları kopyalama)
-
+**Not:** Eğer git kurulu değilse:
 ```bash
-# Aşağıdaki dosyaları /root/upbit-monitor/ klasörüne yükleyin:
-# - package.json
-# - index.js
+apt install -y git
 ```
 
-### Git ile Kurulum (eğer dosyalar bir repository'deyse)
+## Adım 3: Bağımlılıkları Kurun
 
 ```bash
-# Repository'den klonlama örneği
-# git clone <repository-url> /root/upbit-monitor
-# cd /root/upbit-monitor
-```
-
-## Adım 4: Bağımlılıkları Kurun
-
-```bash
-cd /root/upbit-monitor
+cd /home/sorgu
 
 # Gerekli npm paketlerini kurun
 npm install
 ```
 
-## Adım 5: .env Dosyası Oluşturun
+## Adım 4: .env Dosyası Oluşturun
 
 500 adet proxy'nizi içeren `.env` dosyasını oluşturun:
 
 ```bash
-nano /root/upbit-monitor/.env
+nano /home/sorgu/.env
 ```
 
 Aşağıdaki formatı kullanarak proxy'lerinizi ekleyin:
@@ -100,15 +118,15 @@ Dosyayı kaydedin: `Ctrl+X`, sonra `Y`, sonra `Enter`
 
 ```bash
 # .env dosyasının sadece root tarafından okunabilir olmasını sağlayın
-chmod 600 /root/upbit-monitor/.env
+chmod 600 /home/sorgu/.env
 ```
 
-## Adım 6: Manuel Test (Opsiyonel)
+## Adım 5: Manuel Test (Opsiyonel)
 
 Uygulamayı çalıştırmadan önce test edin:
 
 ```bash
-cd /root/upbit-monitor
+cd /home/sorgu
 
 # Proxy'leri test edin (servis başlatmadan)
 npm run test-proxies
@@ -116,9 +134,9 @@ npm run test-proxies
 
 Bu komut tüm proxy'leri test edecek ve en hızlı 300 tanesini gösterecektir.
 
-## Adım 7: Systemd Servisi Oluşturun
+## Adım 6: Systemd Servisi Oluşturun
 
-### 7.1. Servis Dosyasını Oluşturun
+### 6.1. Servis Dosyasını Oluşturun
 
 ```bash
 nano /etc/systemd/system/upbit-monitor.service
@@ -129,7 +147,7 @@ Aşağıdaki içeriği yapıştırın:
 ```ini
 [Unit]
 Description=Upbit API Monitor - High Performance Edition
-Documentation=https://github.com/your-repo
+Documentation=https://github.com/iakin34/sorgu
 After=network-online.target
 Wants=network-online.target
 
@@ -137,10 +155,10 @@ Wants=network-online.target
 Type=simple
 User=root
 Group=root
-WorkingDirectory=/root/upbit-monitor
+WorkingDirectory=/home/sorgu
 
 # Ana komut
-ExecStart=/usr/bin/node /root/upbit-monitor/index.js
+ExecStart=/usr/bin/node /home/sorgu/index.js
 
 # Yeniden başlatma politikası
 Restart=on-failure
@@ -167,13 +185,13 @@ WantedBy=multi-user.target
 
 Dosyayı kaydedin: `Ctrl+X`, sonra `Y`, sonra `Enter`
 
-### 7.2. Systemd'yi Yeniden Yükleyin
+### 6.2. Systemd'yi Yeniden Yükleyin
 
 ```bash
 systemctl daemon-reload
 ```
 
-### 7.3. Servisi Etkinleştirin (Otomatik Başlatma)
+### 6.3. Servisi Etkinleştirin (Otomatik Başlatma)
 
 ```bash
 # Sistem açılışında otomatik başlamayı etkinleştir
@@ -183,7 +201,7 @@ systemctl enable upbit-monitor
 systemctl start upbit-monitor
 ```
 
-## Adım 8: Servis Durumunu Kontrol Edin
+## Adım 7: Servis Durumunu Kontrol Edin
 
 ```bash
 # Servis durumunu görüntüle
@@ -201,10 +219,10 @@ Başarılı çalışıyorsa şuna benzer çıktı görmelisiniz:
      Memory: 45.2M
         CPU: 2.543s
      CGroup: /system.slice/upbit-monitor.service
-             └─12345 /usr/bin/node /root/upbit-monitor/index.js
+             └─12345 /usr/bin/node /home/sorgu/index.js
 ```
 
-## Adım 9: Logları Görüntüleyin
+## Adım 8: Logları Görüntüleyin
 
 ### Canlı Log Takibi
 
@@ -230,13 +248,13 @@ journalctl -u upbit-monitor --since "2025-10-24 04:00:00"
 
 ```bash
 # Son kayıtları görüntüle
-tail -f /root/upbit-monitor/upbit_data.jsonl
+tail -f /home/sorgu/upbit_data.jsonl
 
 # Son 10 sorgu
-tail -n 10 /root/upbit-monitor/upbit_data.jsonl
+tail -n 10 /home/sorgu/upbit_data.jsonl
 
 # Dosya boyutunu kontrol et
-ls -lh /root/upbit-monitor/upbit_data.jsonl
+ls -lh /home/sorgu/upbit_data.jsonl
 ```
 
 ## Servis Yönetim Komutları
@@ -306,7 +324,7 @@ System clock synchronized: yes
 journalctl -xe -u upbit-monitor
 
 # Manuel olarak çalıştırıp hatayı görün
-cd /root/upbit-monitor
+cd /home/sorgu
 node index.js
 ```
 
@@ -314,13 +332,13 @@ node index.js
 
 ```bash
 # .env dosyasının varlığını kontrol edin
-ls -la /root/upbit-monitor/.env
+ls -la /home/sorgu/.env
 
 # .env dosyasının içeriğini kontrol edin (ilk birkaç satır)
-head -n 5 /root/upbit-monitor/.env
+head -n 5 /home/sorgu/.env
 
 # Dosya izinlerini kontrol edin
-chmod 600 /root/upbit-monitor/.env
+chmod 600 /home/sorgu/.env
 ```
 
 ### Sorun 3: Proxy'ler başarısız oluyor
@@ -347,10 +365,10 @@ top -p $(pgrep -f "node.*upbit-monitor")
 
 ```bash
 # Çalışma dizinini kontrol edin
-ls -la /root/upbit-monitor/
+ls -la /home/sorgu/
 
 # Yazma izinlerini kontrol edin
-touch /root/upbit-monitor/test.txt && rm /root/upbit-monitor/test.txt
+touch /home/sorgu/test.txt && rm /home/sorgu/test.txt
 
 # Logları kontrol edin
 journalctl -u upbit-monitor -n 50
@@ -368,7 +386,7 @@ nano /etc/logrotate.d/upbit-monitor
 İçerik:
 
 ```
-/root/upbit-monitor/upbit_data.jsonl {
+/home/sorgu/upbit_data.jsonl {
     daily
     rotate 30
     compress
@@ -395,16 +413,16 @@ journalctl -u upbit-monitor -f | grep -E "Response|proxy|Error"
 
 ```bash
 # Toplam kayıt sayısı
-wc -l /root/upbit-monitor/upbit_data.jsonl
+wc -l /home/sorgu/upbit_data.jsonl
 
 # Başarılı sorgu sayısı
-grep '"success":true' /root/upbit-monitor/upbit_data.jsonl | wc -l
+grep '"success":true' /home/sorgu/upbit_data.jsonl | wc -l
 
 # Başarısız sorgu sayısı
-grep '"success":false' /root/upbit-monitor/upbit_data.jsonl | wc -l
+grep '"success":false' /home/sorgu/upbit_data.jsonl | wc -l
 
 # Ortalama yanıt süresi (jq gerektirir)
-cat /root/upbit-monitor/upbit_data.jsonl | jq -r '.response_time_ms' | awk '{sum+=$1; count++} END {print "Ortalama:", sum/count, "ms"}'
+cat /home/sorgu/upbit_data.jsonl | jq -r '.response_time_ms' | awk '{sum+=$1; count++} END {print "Ortalama:", sum/count, "ms"}'
 ```
 
 ### jq Kurulumu (JSON analizi için)
@@ -414,13 +432,13 @@ apt install -y jq
 
 # Kullanım örnekleri
 # Son 5 kayıttaki yanıt sürelerini göster
-tail -n 5 /root/upbit-monitor/upbit_data.jsonl | jq '.response_time_ms'
+tail -n 5 /home/sorgu/upbit_data.jsonl | jq '.response_time_ms'
 
 # En hızlı proxy'yi bul
-cat /root/upbit-monitor/upbit_data.jsonl | jq -s 'sort_by(.response_time_ms) | .[0]'
+cat /home/sorgu/upbit_data.jsonl | jq -s 'sort_by(.response_time_ms) | .[0]'
 
 # Proxy başına başarı oranı
-cat /root/upbit-monitor/upbit_data.jsonl | jq -r '.proxy_name' | sort | uniq -c
+cat /home/sorgu/upbit_data.jsonl | jq -r '.proxy_name' | sort | uniq -c
 ```
 
 ## Yedekleme Stratejisi
@@ -429,7 +447,7 @@ cat /root/upbit-monitor/upbit_data.jsonl | jq -r '.proxy_name' | sort | uniq -c
 
 ```bash
 # Manuel yedek oluşturma
-cp /root/upbit-monitor/upbit_data.jsonl /root/upbit-monitor/backups/upbit_data_$(date +%Y%m%d_%H%M%S).jsonl
+cp /home/sorgu/upbit_data.jsonl /home/sorgu/backups/upbit_data_$(date +%Y%m%d_%H%M%S).jsonl
 
 # Otomatik günlük yedek (cron ile)
 crontab -e
@@ -439,20 +457,22 @@ Cron satırı ekleyin:
 
 ```
 # Her gün saat 00:00'da yedek al
-0 0 * * * cp /root/upbit-monitor/upbit_data.jsonl /root/upbit-monitor/backups/upbit_data_$(date +\%Y\%m\%d).jsonl && gzip /root/upbit-monitor/backups/upbit_data_$(date +\%Y\%m\%d).jsonl
+0 0 * * * cp /home/sorgu/upbit_data.jsonl /home/sorgu/backups/upbit_data_$(date +\%Y\%m\%d).jsonl && gzip /home/sorgu/backups/upbit_data_$(date +\%Y\%m\%d).jsonl
 ```
 
 ## Güncelleme
 
-Uygulama kodunu güncellemek için:
+Uygulama kodunu GitHub'dan güncellemek için:
 
 ```bash
 # Servisi durdurun
 systemctl stop upbit-monitor
 
-# Yeni dosyaları kopyalayın
-cd /root/upbit-monitor
-# Yeni index.js veya package.json dosyalarını buraya kopyalayın
+# Proje dizinine gidin
+cd /home/sorgu
+
+# GitHub'dan son değişiklikleri çekin
+git pull origin main
 
 # Eğer package.json değiştiyse, bağımlılıkları güncelleyin
 npm install
@@ -479,11 +499,11 @@ rm /etc/systemd/system/upbit-monitor.service
 # Systemd'yi reload et
 systemctl daemon-reload
 
-# Uygulama dosyalarını sil (dikkatli olun!)
-rm -rf /root/upbit-monitor
+# Uygulama dosyalarını sil (DİKKATLİ OLUN! Tüm veriler silinecek!)
+rm -rf /home/sorgu
 
-# Node.js'i kaldırmak isterseniz (opsiyonel)
-apt remove nodejs npm
+# Node.js ve Git'i kaldırmak isterseniz (opsiyonel)
+apt remove nodejs npm git
 ```
 
 ## Güvenlik Önerileri
@@ -495,7 +515,7 @@ apt remove nodejs npm
 
 2. **.env Dosyası Güvenliği**: .env dosyasının izinlerinin 600 olduğundan emin olun
    ```bash
-   chmod 600 /root/upbit-monitor/.env
+   chmod 600 /home/sorgu/.env
    ```
 
 3. **Düzenli Güncellemeler**: Sistem ve Node.js paketlerini güncel tutun
@@ -514,9 +534,11 @@ apt remove nodejs npm
 Sorun yaşıyorsanız:
 
 1. Servisi durdurun: `systemctl stop upbit-monitor`
-2. Manuel olarak çalıştırın: `cd /root/upbit-monitor && node index.js`
+2. Manuel olarak çalıştırın: `cd /home/sorgu && node index.js`
 3. Hata mesajlarını not edin
 4. Logları kontrol edin: `journalctl -xe -u upbit-monitor`
+
+GitHub Repository: https://github.com/iakin34/sorgu
 
 ---
 
