@@ -1,0 +1,25 @@
+{
+  "name": "upbit-api-monitor",
+  "version": "1.0.0",
+  "description": "High-performance Upbit API monitoring with SOCKS5 proxy rotation",
+  "main": "index.js",
+  "type": "module",
+  "scripts": {
+    "start": "node index.js",
+    "test-proxies": "node index.js --test-only"
+  },
+  "keywords": [
+    "upbit",
+    "api",
+    "monitor",
+    "proxy",
+    "socks5"
+  ],
+  "author": "",
+  "license": "ISC",
+  "dependencies": {
+    "dotenv": "^16.6.1",
+    "node-cron": "^3.0.3",
+    "socks-proxy-agent": "^8.0.5"
+  }
+}
